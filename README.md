@@ -6,7 +6,7 @@
 ```
 npm install
 npm run dev        # 웹에서 미리 보기 (VITE_PREVIEW=1 이면 결제·광고 없이 열림)
-npx ait build      # 토스 콘솔에 올리는 moon-star.ait 만들기
+npm run build      # 토스 콘솔에 올리는 moon-star.ait 만들기 (vite build 뒤 ait build)
 ```
 
 ## 넣어야 하는 값 (.env)
