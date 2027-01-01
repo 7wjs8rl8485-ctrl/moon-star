@@ -432,7 +432,7 @@ function TodayScreen({ profile }: { profile: Profile }) {
           <h3>
             새 일은 <span className="saffron">{formatKoreaTime(r.avoid.start)}~{formatKoreaTime(r.avoid.end).replace(/오[전후] /, '')}</span>만 피해요
           </h3>
-          <DayBar sunrise={r.sunrise} sunset={r.sunset} avoid={r.avoid} best={unlocks.isOpen('today') ? r.best : undefined} now={now} fmt={formatKoreaTime} />
+          <DayBar sunrise={r.sunrise} sunset={r.sunset} avoid={r.avoid} best={unlocks.isOpen('today') || adsLimited() ? r.best : undefined} now={now} fmt={formatKoreaTime} />
           <p className="muted">빨간 구간은 인도에서 '라후 칼람'이라 부르는 시간이에요. 계약, 첫 연락, 큰 결제는 이때를 피하는 전통이 있어요.</p>
         </section>
       )}

@@ -7,17 +7,26 @@
  */
 import { Ads } from '@apps-in-toss/web-framework';
 
+const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
+
+/**
+ * 광고 ID는 콘솔에서 받아 .env에 넣어요. 토스는 자연 유입 500명이 넘어야 광고 ID를 만들어 줘요.
+ * ID가 비어 있으면 광고를 아예 쓰지 않아요: 배너는 안 그리고, 광고 잠금은 모두 열린 상태로 보여요.
+ * (웹 미리보기에서만 잠금 화면을 보이려고 테스트 ID를 써요. 토스 번들에는 들어가지 않아요.)
+ */
 export const AD_IDS = {
-  rewarded: import.meta.env.VITE_AD_REWARDED_ID || 'ait-ad-test-rewarded-id',
-  banner: import.meta.env.VITE_AD_BANNER_ID || 'ait-ad-test-banner-id',
+  rewarded: import.meta.env.VITE_AD_REWARDED_ID || (PREVIEW ? 'ait-ad-test-rewarded-id' : ''),
+  banner: import.meta.env.VITE_AD_BANNER_ID || (PREVIEW ? 'ait-ad-test-banner-id' : ''),
 };
+const REWARD_ON = !!AD_IDS.rewarded;
+const BANNER_ON = !!AD_IDS.banner;
 
 type LoadState = 'idle' | 'loading' | 'loaded' | 'unavailable';
 let state: LoadState = 'idle';
 const limitListeners = new Set<() => void>();
 /** 광고 운영 자격이 아직 없을 때(방문자 500명 전, 오류 1005) true. 이때는 잠금을 숨기고 내용을 다 보여 줘요 */
 export function adsLimited() {
-  return state === 'unavailable';
+  return !REWARD_ON || state === 'unavailable';
 }
 export function onAdsLimitedChange(fn: () => void) {
   limitListeners.add(fn);
@@ -38,7 +47,7 @@ function supported(): boolean {
 
 /** 화면에 들어올 때 미리 불러 둬요 */
 export function preloadReward(): void {
-  if (!supported() || state === 'loading' || state === 'loaded' || state === 'unavailable') return;
+  if (!REWARD_ON || !supported() || state === 'loading' || state === 'loaded' || state === 'unavailable') return;
   if (Date.now() - lastFailAt < RETRY_GAP_MS) return;
   state = 'loading';
   try {
@@ -124,6 +133,10 @@ function initBanner(): Promise<boolean> {
 
 /** 배너를 붙이고, 떼는 함수를 돌려줘요. 실패하면 아무것도 안 붙여요. */
 export function mountBanner(el: HTMLElement, onFail: () => void): () => void {
+  if (!BANNER_ON) {
+    onFail();
+    return () => {};
+  }
   let destroy: (() => void) | null = null;
   let alive = true;
   initBanner().then((ok) => {
