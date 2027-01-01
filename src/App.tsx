@@ -67,7 +67,16 @@ function useUnlocks() {
 
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(loadProfile);
-  const [tab, setTab] = useState<Tab>('me');
+  const [tab, setTab] = useState<Tab>(() => {
+    // 콘솔 '주요 기능' 링크용: intoss://moon-star/?tab=cal 처럼 열면 그 탭으로 시작해요
+    try {
+      const t = new URLSearchParams(window.location.search).get('tab');
+      if (t === 'me' || t === 'cal' || t === 'compat' || t === 'life' || t === 'today') return t;
+    } catch {
+      /* 무시 */
+    }
+    return 'me';
+  });
   const [stage, setStage] = useState<'form' | 'reveal' | 'app'>(() => (loadProfile() ? 'app' : 'form'));
   const [invite, setInvite] = useState<Invite | null>(() => readInvite());
   const [showCompat, setShowCompat] = useState(() => !!readInvite() && !!loadProfile());
