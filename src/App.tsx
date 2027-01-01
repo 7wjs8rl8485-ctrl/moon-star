@@ -15,6 +15,7 @@ import { drawStarCard } from './share/card';
 import { checkIn, completeMission, MISSIONS, type CheckinState } from './daily/checkin';
 import { BirthWheel, DashaBar, DayBar, MoonPhase, NakshatraEmblem, ScoreRing, WheelLegend } from './ui/visuals';
 import { haptic } from './ui/haptic';
+import { askReview, track } from './growth/track';
 import { dayInfo, monthDays, SPECIAL_KO, type DayInfo } from './vedic/panchang';
 import { TARA as TARA_TEXT, MOON_HOUSE as MOON_HOUSE_TEXT } from './vedic/texts';
 import { NATURE_DAY as NATURE } from './vedic/nakshatra-detail';
@@ -98,6 +99,7 @@ export default function App() {
         invite={invite}
         initial={profile}
         onDone={(p) => {
+          track('chart_created', { first: !profile, from_invite: !!invite, has_time: !!p.time });
           save(PROFILE_KEY, p);
           setProfile(p);
           setStage('reveal');
@@ -113,7 +115,10 @@ export default function App() {
         onDone={() => {
           setTab('me');
           setStage('app');
-          if (invite) setShowCompat(true);
+          if (invite) {
+            setShowCompat(true);
+            track('compat_result_view', { source: 'invite' });
+          }
         }}
       />
     );
@@ -1116,6 +1121,7 @@ function CheckinCard({ profile, chart }: { profile: Profile; chart: Chart }) {
   const house = useMemo(() => dailyReading(chart, now, city.lat, city.lon).house, [chart, now, city]);
   const mission = MISSIONS[(house - 1 + 12) % 12];
   useEffect(() => {
+    if (st.justStamped) track('checkin_stamp', { streak: st.streak, day_in_week: st.cyclePos });
     if (st.justGolden) haptic('success');
     else if (st.justStamped) haptic('tickWeak');
   }, []);
@@ -1157,7 +1163,11 @@ function CheckinCard({ profile, chart }: { profile: Profile; chart: Chart }) {
           onClick={() => {
             completeMission();
             haptic('success');
-            setSt(checkIn());
+            const next = checkIn();
+            setSt(next);
+            track('mission_complete', { streak: next.streak });
+            // 3일 넘게 꾸준히 온 분이 미션까지 끝낸 순간에만 리뷰를 부탁해요 (보상과는 무관)
+            if (next.streak >= 3) setTimeout(() => askReview('streak'), 1500);
           }}
         >
           {st.missionDone ? '오늘 미션 완료 ★' : '했어요'}
@@ -1234,12 +1244,12 @@ function ShareStarButton({ profile, chart, className, label }: { profile: Profil
       <button className={`primary ${className}`} onClick={open}>
         {label}
       </button>
-      {draft && <ShareSheet title="내 탄생 별 공유" draft={draft} image={img} fileName="dal-star.png" onClose={() => setDraft(null)} />}
+      {draft && <ShareSheet title="내 탄생 별 공유" kind="star" draft={draft} image={img} fileName="dal-star.png" onClose={() => setDraft(null)} />}
     </>
   );
 }
 
-function ShareSheet({ title, draft, image, fileName, onClose }: { title: string; draft: ShareDraft; image?: string; fileName?: string; onClose: () => void }) {
+function ShareSheet({ title, kind, draft, image, fileName, onClose }: { title: string; kind: 'star' | 'invite' | 'compat_result'; draft: ShareDraft; image?: string; fileName?: string; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   return (
     <Sheet label={title}>
@@ -1259,6 +1269,7 @@ function ShareSheet({ title, draft, image, fileName, onClose }: { title: string;
             className="primary"
             onClick={async () => {
               const r = await sendMessage(draft);
+              if (r !== 'failed') track('share_send', { kind, result: r });
               setMsg(r === 'copied' ? '메시지를 복사했어요. 카톡에 붙여 넣어 보내 주세요.' : r === 'failed' ? '보내지 못했어요. 잠시 뒤 다시 해 주세요.' : '');
             }}
           >
@@ -1320,13 +1331,14 @@ function CompatCard({ profile, chart }: { profile: Profile; chart: Chart }) {
             onClick={() => {
               const c = chartFor(fplace ? { name: fname, date: fdate, time: ftime || null, city: fplace.name, lat: fplace.lat, lon: fplace.lon, tz: fplace.tz } : { name: fname, date: fdate, time: ftime || null, city: '서울' });
               setOther({ key: { nakshatra: c.planets.Moon.nakshatra, rashi: c.planets.Moon.rashi }, name: fname.trim() || '상대' });
+              track('compat_result_view', { source: 'form', has_place: !!fplace });
             }}
           >
             궁합 보기
           </button>
         </div>
       )}
-      {inviteDraft && <ShareSheet title="궁합 초대 보내기" draft={inviteDraft} onClose={() => setInviteDraft(null)} />}
+      {inviteDraft && <ShareSheet title="궁합 초대 보내기" kind="invite" draft={inviteDraft} onClose={() => setInviteDraft(null)} />}
       {other && <CompatSheet me={profile} other={other.key} otherName={other.name} onClose={() => setOther(null)} />}
     </section>
   );
@@ -1383,7 +1395,7 @@ function CompatSheet({ me, other, otherName, onClose }: { me: Profile; other: Mo
         </div>
         <p className="muted center-note">궁합은 재미로 봐 주세요. 관계를 만드는 건 두 사람의 마음이에요.</p>
       </div>
-      {draft && <ShareSheet title="궁합 결과 공유" draft={draft} onClose={() => setDraft(null)} />}
+      {draft && <ShareSheet title="궁합 결과 공유" kind="compat_result" draft={draft} onClose={() => setDraft(null)} />}
     </Sheet>
   );
 }
@@ -1439,6 +1451,7 @@ function ReportCard({ product, chart }: { product: ReportProduct; chart: Chart }
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const boughtNow = useRef(false);
   const [msg, setMsg] = useState('');
   if (!isSellable(product) && !owned) return null;
 
@@ -1450,6 +1463,8 @@ function ReportCard({ product, chart }: { product: ReportProduct; chart: Chart }
     setConfirm(false);
     if (r.ok) {
       haptic('success');
+      track('report_purchase_complete', { product: product.id, price: priceNow(product) });
+      boughtNow.current = true;
       setOpen(true);
     } else setMsg(r.message);
   };
@@ -1493,7 +1508,20 @@ function ReportCard({ product, chart }: { product: ReportProduct; chart: Chart }
         {PREVIEW && !owned && <p className="ad-note">미리보기에서는 결제 없이 열려요.</p>}
         {msg && <p className="toast">{msg}</p>}
       </section>
-      {open && <ReportSheet product={product} chart={chart} onClose={() => setOpen(false)} />}
+      {open && (
+        <ReportSheet
+          product={product}
+          chart={chart}
+          onClose={() => {
+            setOpen(false);
+            // 방금 산 리포트를 다 읽고 닫을 때 한 번 리뷰를 부탁해요
+            if (boughtNow.current) {
+              boughtNow.current = false;
+              setTimeout(() => askReview('purchase'), 800);
+            }
+          }}
+        />
+      )}
     </>
   );
 }
