@@ -7,7 +7,7 @@ import { DASHA_TEXT, GRAHA_KO, HOUSE_THEME, NAKSHATRA, RASHI, SADE_SATI, TITHI_P
 import { GANA_KO, NAKSHATRA_DETAIL, NATURE_DAY, padaElement } from './vedic/nakshatra-detail';
 import { GRAHAS, lahiriAyanamsa, nakshatraLord, type Chart } from './vedic/engine';
 import { adsLimited, mountBanner, onAdsLimitedChange, preloadReward, showReward } from './ads/ads';
-import { PRODUCTS, buy, isOwned, isSellable, onOwnedChange, restorePurchases, type ReportProduct, purchaseHistory } from './pay/iap';
+import { PRODUCTS, buy, isOwned, isSellable, onOwnedChange, restorePurchases, type ReportProduct, purchaseHistory, onSale, priceNow, SALE_END } from './pay/iap';
 import { dashaChapters, goldenPeriods, loveReport } from './vedic/reports';
 import { compatibility, compatLabel, type MoonKey } from './vedic/compat';
 import { draftCompatInvite, draftCompatResult, draftStarShare, readInvite, saveImage, sendMessage, type Invite, type ShareDraft } from './share/share';
@@ -1406,7 +1406,7 @@ function PurchaseHistory() {
             <li key={r.id}>
               <b>{r.product.name}</b>
               <span>
-                {r.product.price.toLocaleString()}원{r.at ? ` · ${new Date(r.at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' })}` : ''}
+                {(r.price ?? r.product.price).toLocaleString()}원{r.at ? ` · ${new Date(r.at).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric' })}` : ''}
               </span>
             </li>
           ))}
@@ -1458,6 +1458,7 @@ function ReportCard({ product, chart }: { product: ReportProduct; chart: Chart }
     <>
       <section className="report-card rise">
         <p className="rc-kicker">{owned ? '구매한 리포트' : '깊이 보는 리포트'}</p>
+        {!owned && onSale() && <span className="sale-badge">출시 기념 할인 · {Number(SALE_END.slice(5, 7))}월 {Number(SALE_END.slice(8))}일까지</span>}
         <h3>{product.name}</h3>
         <p className="rc-sum">{product.summary}</p>
         <ul>
@@ -1472,20 +1473,21 @@ function ReportCard({ product, chart }: { product: ReportProduct; chart: Chart }
         ) : confirm ? (
           <div className="rc-confirm">
             <p>
-              <b>{product.price.toLocaleString()}원</b>이 결제돼요. 토스 결제창이 열려요.
+              <b>{priceNow(product).toLocaleString()}원</b>이 결제돼요. 토스 결제창이 열려요.
             </p>
             <div className="row">
               <button className="ghost-btn" onClick={() => setConfirm(false)} disabled={busy}>
                 취소
               </button>
               <button className="primary gold-solid" onClick={onBuy} disabled={busy}>
-                {busy ? '결제 중…' : `${product.price.toLocaleString()}원 결제하기`}
+                {busy ? '결제 중…' : `${priceNow(product).toLocaleString()}원 결제하기`}
               </button>
             </div>
           </div>
         ) : (
           <button className="primary gold-solid" onClick={() => setConfirm(true)}>
-            {product.price.toLocaleString()}원 · 리포트 열기
+            {onSale() && <s className="list-price">{product.listPrice.toLocaleString()}원</s>}
+            {priceNow(product).toLocaleString()}원 · 리포트 열기
           </button>
         )}
         {PREVIEW && !owned && <p className="ad-note">미리보기에서는 결제 없이 열려요.</p>}

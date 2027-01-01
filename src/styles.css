@@ -440,3 +440,6 @@ b { font-weight: 700; }
 .golden-list b { display: block; font-size: 15px; }
 .golden-list span { font-size: 13px; color: var(--muted); }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.sale-badge { display: inline-block; margin: 2px 0 6px; font-size: 12px; font-weight: 700; color: #b5531a; background: #fff1e4; border-radius: 999px; padding: 4px 10px; }
+.list-price { opacity: .6; font-weight: 500; margin-right: 6px; }

@@ -6,6 +6,7 @@
  * - 토스 안에서 결제하면 실제로 돈이 나가요.
  */
 import { IAP } from '@apps-in-toss/web-framework';
+import { todayKorea } from '../vedic/korea';
 
 export type ReportId = 'dasha' | 'love';
 
@@ -14,6 +15,7 @@ export interface ReportProduct {
   sku: string;
   name: string;
   price: number; // 판매가(부가세 포함)
+  listPrice: number; // 출시 기념 할인이 끝난 뒤의 정가
   supply: number; // 콘솔에 넣는 공급가
   summary: string;
   includes: string[];
@@ -27,6 +29,7 @@ export const PRODUCTS: ReportProduct[] = [
     sku: import.meta.env.VITE_SKU_DASHA_REPORT || '',
     name: '평생 대운 정밀 리포트',
     price: 1100,
+    listPrice: 4950,
     supply: 1000,
     summary: '태어나서 100세까지, 9개 대운과 그 안의 작은 시기 81개를 내 차트로 풀어 드려요.',
     includes: ['인생 황금기 TOP 3 시기와 이유', '대운마다 재물·일·인연 중 무엇이 움직이는지', '작은 시기 81개의 흐름 (좋은 때·조심할 때 표시)'],
@@ -36,11 +39,25 @@ export const PRODUCTS: ReportProduct[] = [
     sku: import.meta.env.VITE_SKU_LOVE_REPORT || '',
     name: '결혼·인연 리포트',
     price: 1100,
+    listPrice: 3850,
     supply: 1000,
     summary: '배우자 자리와 결혼을 보는 나밤샤 차트로, 끌리는 사람과 인연이 닿는 시기를 풀어 드려요.',
     includes: ['나와 맞는 배우자의 모습', '나밤샤(결혼 차트) 풀이', '인연이 들어오기 쉬운 시기와 목성이 배우자 자리를 지나는 해'],
   },
 ];
+
+/**
+ * 출시 기념 할인: 2027년 2월 10일(한국 날짜)까지 1,100원.
+ * 2월 11일부터 앱은 정가를 보여 줘요. 그날 콘솔의 상품 가격도 정가로 꼭 바꿔야 결제 금액과 화면 가격이 맞아요.
+ */
+export const SALE_END = '2027-02-10';
+export function onSale(): boolean {
+  return todayKorea() <= SALE_END;
+}
+/** 지금 화면에 보여 줄 결제 금액 */
+export function priceNow(p: ReportProduct): number {
+  return onSale() ? p.price : p.listPrice;
+}
 
 const OWNED_KEY = 'vedic.owned.v1';
 function readOwned(): Record<string, boolean> {
@@ -85,6 +102,7 @@ function setOwned(id: ReportId, v: boolean, at?: string) {
 export interface PurchaseRecord {
   id: ReportId;
   at: string; // ISO 날짜, 모르면 ''
+  price?: number; // 산 때의 금액
 }
 const HISTORY_KEY = 'vedic.purchases.v1';
 function readHistory(): PurchaseRecord[] {
@@ -106,7 +124,10 @@ function recordPurchase(id: ReportId, at?: string) {
   const cur = h.find((x) => x.id === id);
   if (cur) {
     if (!cur.at && at) cur.at = at;
-  } else h.push({ id, at: at || new Date().toISOString() });
+  } else {
+    const p = PRODUCTS.find((x) => x.id === id);
+    h.push({ id, at: at || new Date().toISOString(), price: p ? priceNow(p) : undefined });
+  }
   writeHistory(h);
 }
 function dropPurchase(id: ReportId) {
