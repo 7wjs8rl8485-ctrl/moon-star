@@ -26,7 +26,7 @@ const PREVIEW = import.meta.env.VITE_PREVIEW === '1';
 export const PRODUCTS: ReportProduct[] = [
   {
     id: 'dasha',
-    sku: import.meta.env.VITE_SKU_DASHA_REPORT || '',
+    sku: import.meta.env.VITE_SKU_DASHA_REPORT || 'ait.0000134185.21d0ee7e.0ac806471a.8784829577',
     name: '평생 대운 정밀 리포트',
     price: 1100,
     listPrice: 4950,
@@ -36,7 +36,7 @@ export const PRODUCTS: ReportProduct[] = [
   },
   {
     id: 'love',
-    sku: import.meta.env.VITE_SKU_LOVE_REPORT || '',
+    sku: import.meta.env.VITE_SKU_LOVE_REPORT || 'ait.0000134185.c71d439f.c8f5ab4737.8784884900',
     name: '결혼·인연 리포트',
     price: 1100,
     listPrice: 3850,
