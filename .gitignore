@@ -3,3 +3,6 @@ dist/
 *.ait
 .env
 .env.*
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+.DS_Store
