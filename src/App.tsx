@@ -147,6 +147,48 @@ export default function App() {
   );
 }
 
+// ───────── 출생지 검색 칸 (직접 쓰고, 나온 후보에서 고르기) ─────────
+function PlaceField({ place, onChange, placeholder }: { place: Place | null; onChange: (p: Place | null) => void; placeholder?: string }) {
+  const [query, setQuery] = useState('');
+  const results = useMemo(() => searchPlaces(query), [query]);
+  return (
+    <div className="place-pick">
+      {place && (
+        <div className="place-chosen">
+          <span className="pin" aria-hidden>◉</span>
+          <b>{place.name}</b>
+          <button onClick={() => { onChange(null); setQuery(''); }}>바꾸기</button>
+        </div>
+      )}
+      {!place && (
+        <>
+          <input
+            className="big-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={placeholder || '예: 파주, 수원 영통, 도쿄, Paris'}
+            autoComplete="off"
+          />
+          {query && (
+            <ul className="place-results">
+              {results.map((p) => (
+                <li key={p.name}>
+                  <button onClick={() => { haptic('tickWeak'); onChange(p); }}>
+                    {p.name}
+                    {p.tz && <small>해외</small>}
+                  </button>
+                </li>
+              ))}
+              {results.length === 0 && <li className="empty">찾는 곳이 없어요. 가까운 큰 도시로 골라 주세요.</li>}
+            </ul>
+          )}
+          {!query && <p className="hint">해외 도시는 한국어 또는 영어로 찾을 수 있어요.</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
 // ───────── 입력 (한 화면에 한 가지씩) ─────────
 function Onboarding({ initial, invite, onDone }: { initial: Profile | null; invite: Invite | null; onDone: (p: Profile) => void }) {
   const [step, setStep] = useState(0);
@@ -160,9 +202,6 @@ function Onboarding({ initial, invite, onDone }: { initial: Profile | null; invi
     if (initial?.city) return searchPlaces(initial.city.replace('해외 · ', ''))[0] ?? null;
     return PREVIEW ? searchPlaces('서울 종로구')[0] ?? null : null;
   });
-  const [query, setQuery] = useState('');
-  const results = useMemo(() => searchPlaces(query), [query]);
-
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= '1930-01-01' && date <= todayKorea();
   const timeOk = noTime || /^\d{2}:\d{2}$/.test(time);
   const steps = [
@@ -204,40 +243,7 @@ function Onboarding({ initial, invite, onDone }: { initial: Profile | null; invi
       sub: '시·군·구까지 검색할 수 있어요. 태어난 곳의 위도·경도와 그때의 시간대로 계산해요.',
       ok: !!place,
       body: (
-        <div className="place-pick">
-          {place && (
-            <div className="place-chosen">
-              <span className="pin" aria-hidden>◉</span>
-              <b>{place.name}</b>
-              <button onClick={() => { setPlace(null); setQuery(''); }}>바꾸기</button>
-            </div>
-          )}
-          {!place && (
-            <>
-              <input
-                className="big-input"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="예: 파주, 수원 영통, 도쿄, Paris"
-                autoComplete="off"
-              />
-              {query && (
-                <ul className="place-results">
-                  {results.map((p) => (
-                    <li key={p.name}>
-                      <button onClick={() => { haptic('tickWeak'); setPlace(p); }}>
-                        {p.name}
-                        {p.tz && <small>해외</small>}
-                      </button>
-                    </li>
-                  ))}
-                  {results.length === 0 && <li className="empty">찾는 곳이 없어요. 가까운 큰 도시로 골라 주세요.</li>}
-                </ul>
-              )}
-              {!query && <p className="hint">해외 도시는 한국어 또는 영어로 찾을 수 있어요.</p>}
-            </>
-          )}
-        </div>
+        <PlaceField place={place} onChange={setPlace} />
       ),
     },
   ];
@@ -1156,6 +1162,7 @@ function CompatCard({ profile, chart }: { profile: Profile; chart: Chart }) {
   const [fname, setFname] = useState('');
   const [fdate, setFdate] = useState('');
   const [ftime, setFtime] = useState('');
+  const [fplace, setFplace] = useState<Place | null>(null);
   const [other, setOther] = useState<{ key: MoonKey; name: string } | null>(null);
   const me: Invite = { nak: chart.planets.Moon.nakshatra, rashi: chart.planets.Moon.rashi, name: profile.name };
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(fdate) && fdate >= '1930-01-01' && fdate <= todayKorea();
@@ -1179,11 +1186,13 @@ function CompatCard({ profile, chart }: { profile: Profile; chart: Chart }) {
           <input className="big-input" type="date" value={fdate} onChange={(e) => setFdate(e.target.value)} />
           <input className="big-input" type="time" value={ftime} onChange={(e) => setFtime(e.target.value)} />
           <p className="hint">태어난 시간을 모르면 비워 두세요. 낮 12시로 계산해요.</p>
+          <PlaceField place={fplace} onChange={setFplace} placeholder="상대가 태어난 곳 (예: 파주, 부산, 도쿄)" />
+          {!fplace && <p className="hint">태어난 곳을 모르면 비워 두세요. 서울로 계산해요.</p>}
           <button
             className="primary"
             disabled={!valid}
             onClick={() => {
-              const c = chartFor({ name: fname, date: fdate, time: ftime || null, city: '서울' });
+              const c = chartFor(fplace ? { name: fname, date: fdate, time: ftime || null, city: fplace.name, lat: fplace.lat, lon: fplace.lon, tz: fplace.tz } : { name: fname, date: fdate, time: ftime || null, city: '서울' });
               setOther({ key: { nakshatra: c.planets.Moon.nakshatra, rashi: c.planets.Moon.rashi }, name: fname.trim() || '상대' });
             }}
           >
