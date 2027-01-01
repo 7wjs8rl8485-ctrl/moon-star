@@ -12,6 +12,7 @@ import { dashaChapters, goldenPeriods, loveReport } from './vedic/reports';
 import { compatibility, compatLabel, type MoonKey } from './vedic/compat';
 import { draftCompatInvite, draftCompatResult, draftStarShare, readInvite, saveImage, sendMessage, type Invite, type ShareDraft } from './share/share';
 import { drawStarCard } from './share/card';
+import { checkIn, completeMission, MISSIONS, type CheckinState } from './daily/checkin';
 import { BirthWheel, DashaBar, DayBar, MoonPhase, NakshatraEmblem, ScoreRing, WheelLegend } from './ui/visuals';
 import { haptic } from './ui/haptic';
 import { dayInfo, monthDays, SPECIAL_KO, type DayInfo } from './vedic/panchang';
@@ -661,6 +662,8 @@ function MeScreen({ profile, onEdit }: { profile: Profile; onEdit: () => void })
         </div>
       </header>
 
+      <CheckinCard profile={profile} chart={chart} />
+
       {altNaks && (
         <section className="card note">
           {unsure?.nakshatraChanges ? '태어난 날' : '태어난 시각 근처에서'} 달이 별을 옮겨 갔어요. 시간에 따라{' '}
@@ -1100,6 +1103,118 @@ function Sheet({ label, children }: { label: string; children: ReactNode }) {
       {children}
     </div>,
     document.body,
+  );
+}
+
+// ───────── 별빛 출석 + 오늘의 미션 ─────────
+function CheckinCard({ profile, chart }: { profile: Profile; chart: Chart }) {
+  const [st, setSt] = useState<CheckinState>(() => checkIn());
+  const [showWeek, setShowWeek] = useState(false);
+  const [showGolden, setShowGolden] = useState(false);
+  const city = useMemo(() => cityOf(profile), [profile]);
+  const now = useMemo(() => new Date(), []);
+  const house = useMemo(() => dailyReading(chart, now, city.lat, city.lon).house, [chart, now, city]);
+  const mission = MISSIONS[(house - 1 + 12) % 12];
+  useEffect(() => {
+    if (st.justGolden) haptic('success');
+    else if (st.justStamped) haptic('tickWeak');
+  }, []);
+  const goodDays = useMemo(() => {
+    if (!showWeek) return [];
+    const out: { date: string; label: string }[] = [];
+    for (let i = 0; i < 7; i++) {
+      const t = new Date(`${st.today}T00:00:00Z`).getTime() + i * 86400000;
+      const date = new Date(t).toISOString().slice(0, 10);
+      const d = dayInfo(date, city.lat, city.lon, chart);
+      if (d.taraGood && d.yogaGood) {
+        const [, m, dd] = date.split('-').map(Number);
+        out.push({ date, label: `${m}월 ${dd}일 ${'일월화수목금토'[d.weekday]}요일` });
+      }
+    }
+    return out;
+  }, [showWeek, st.today, city, chart]);
+  return (
+    <section className="card rise checkin" style={{ animationDelay: '.03s' }}>
+      <div className="checkin-head">
+        <p className="kicker">별빛 출석 · {st.streak}일째</p>
+        {st.justStamped && <span className="stamp-new">오늘 도장 ✦</span>}
+      </div>
+      <div className="stamps">
+        {st.week.map((w, i) => (
+          <div key={w.date} className={`stamp ${w.stamped ? 'on' : ''} ${w.mission ? 'mission' : ''} ${i + 1 === st.cyclePos ? 'today' : ''}`}>
+            <span className="dot">{w.stamped ? (w.mission ? '★' : '✦') : i === 2 || i === 6 ? '🎁' : ''}</span>
+            <small>{i + 1}일</small>
+          </div>
+        ))}
+      </div>
+      <div className="mission">
+        <p className="mission-kicker">오늘의 미션</p>
+        <h4>{mission.title}</h4>
+        <p>{mission.line}</p>
+        <button
+          className={`primary ${st.missionDone ? 'done' : 'gold-solid'}`}
+          disabled={st.missionDone}
+          onClick={() => {
+            completeMission();
+            haptic('success');
+            setSt(checkIn());
+          }}
+        >
+          {st.missionDone ? '오늘 미션 완료 ★' : '했어요'}
+        </button>
+      </div>
+      <div className="rewards">
+        {st.weekGoodUnlocked ? (
+          <button className="ghost-btn wide" onClick={() => setShowWeek((v) => !v)}>
+            {showWeek ? '이번 주 좋은 날 닫기' : '🎁 이번 주 나와 잘 맞는 날 보기'}
+          </button>
+        ) : (
+          <p className="hint">3일 이어서 오면 이번 주 나와 잘 맞는 날이 열려요.</p>
+        )}
+        {showWeek && (
+          <ul className="good-days">
+            {goodDays.length ? goodDays.map((g) => <li key={g.date}>{g.label}</li>) : <li>이번 주는 조용히 힘을 모으는 주예요. 큰 결정은 다음 주로 미뤄도 좋아요.</li>}
+          </ul>
+        )}
+        {st.goldenUnlocked ? (
+          <button className="ghost-btn wide" onClick={() => setShowGolden(true)}>
+            🎁 인생 황금기 TOP 3 보기
+          </button>
+        ) : (
+          <p className="hint">7일 이어서 오면 유료 리포트에 있는 '인생 황금기 TOP 3'가 열려요.</p>
+        )}
+      </div>
+      {showGolden && <GoldenSheet chart={chart} onClose={() => setShowGolden(false)} />}
+    </section>
+  );
+}
+
+function GoldenSheet({ chart, onClose }: { chart: Chart; onClose: () => void }) {
+  const top = useMemo(() => goldenPeriods(chart).slice(0, 3), [chart]);
+  return (
+    <Sheet label="인생 황금기 TOP 3">
+      <div className="sheet-head">
+        <b>인생 황금기 TOP 3</b>
+        <button onClick={onClose}>닫기</button>
+      </div>
+      <div className="sheet-body">
+        <section className="card">
+          <p className="kicker">7일 출석 선물</p>
+          <p className="muted">내 차트에서 힘이 가장 크게 모이는 대운 세 시기예요.</p>
+          <ol className="golden-list">
+            {top.map((g) => (
+              <li key={g.lord + g.ageFrom}>
+                <b>
+                  {g.ageFrom}~{g.ageTo}세 · {GRAHA_KO[g.lord].name} 대운
+                </b>
+                <span>{g.why}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="muted">시기마다 자세한 풀이는 평생 대운 정밀 리포트에 있어요.</p>
+        </section>
+      </div>
+    </Sheet>
   );
 }
 

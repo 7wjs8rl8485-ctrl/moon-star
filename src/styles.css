@@ -415,3 +415,28 @@ b { font-weight: 700; }
 .purchase-history li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .purchase-history li:first-child { border-top: 0; }
 .purchase-history li span { color: var(--muted); white-space: nowrap; }
+
+/* 별빛 출석 + 오늘의 미션 */
+.checkin-head { display: flex; justify-content: space-between; align-items: center; }
+.stamp-new { font-size: 12px; font-weight: 700; color: var(--saffron); background: #fff1e4; border-radius: 999px; padding: 4px 10px; animation: fadeIn .6s both; }
+.stamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 14px; }
+.stamp { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.stamp .dot { width: 100%; aspect-ratio: 1; max-width: 40px; border-radius: 50%; border: 1.5px dashed var(--line); display: grid; place-items: center; font-size: 16px; color: var(--muted); }
+.stamp.on .dot { border: 0; background: linear-gradient(160deg, #2b3079, #12142e); color: var(--gold-soft, #f6d69a); }
+.stamp.mission .dot { background: linear-gradient(160deg, #f2c66a, #d9972f); color: #fff; }
+.stamp.today .dot { box-shadow: 0 0 0 3px rgba(233,180,76,.35); }
+.stamp small { font-size: 11px; color: var(--muted); }
+.mission { background: var(--ivory); border-radius: 16px; padding: 14px; }
+.mission-kicker { font-size: 12px !important; font-weight: 700; color: var(--saffron); margin: 0 0 4px !important; }
+.mission h4 { margin: 0 0 6px; font-size: 17px; }
+.mission p { font-size: 14px !important; }
+.mission .primary { margin-top: 10px; }
+.mission .primary.done { background: #e9e4d8; color: var(--muted); }
+.rewards { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.rewards .hint { margin: 0; }
+.good-days { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.8; }
+.golden-list { padding-left: 20px; margin: 10px 0; }
+.golden-list li { margin-bottom: 10px; }
+.golden-list b { display: block; font-size: 15px; }
+.golden-list span { font-size: 13px; color: var(--muted); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
