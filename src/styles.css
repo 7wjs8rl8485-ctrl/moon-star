@@ -347,7 +347,7 @@ b { font-weight: 700; }
 .rc-confirm .ghost-btn { background: rgba(255,255,255,.12); color: #fff; }
 .report-card .ad-note, .report-card .toast { color: rgba(255,255,255,.55); }
 
-.sheet { position: fixed; inset: 0; z-index: 50; background: var(--ivory); display: flex; flex-direction: column; animation: slideUp .35s cubic-bezier(.2,.8,.2,1) both; }
+.sheet { position: fixed; inset: 0; z-index: 100; background: var(--ivory); color: var(--ink); display: flex; flex-direction: column; animation: slideUp .35s cubic-bezier(.2,.8,.2,1) both; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px calc(12px); padding-top: calc(14px + env(safe-area-inset-top)); background: var(--night); color: #fff; }
 .sheet-head b { font-size: 16px; }
 .sheet-head button { border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 13px; }
@@ -377,7 +377,7 @@ b { font-weight: 700; }
 .invite-banner span { font-size: 13px; color: rgba(255,255,255,.8); }
 .share-body { padding: 16px 0 40px; }
 .share-img { width: calc(100% - 32px); max-width: 360px; margin: 0 auto; display: block; border-radius: 18px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.45); }
-.share-msg { white-space: pre-line; background: var(--ivory); border-radius: 14px; padding: 14px; font-size: 14px !important; }
+.share-msg { white-space: pre-line; color: var(--ink) !important; background: var(--ivory); border-radius: 14px; padding: 14px; font-size: 14px !important; }
 .share-actions { display: flex; flex-direction: column; gap: 0; padding: 0 16px; }
 .share-actions.pad { padding: 0 16px; }
 .ghost-btn.wide { width: 100%; }

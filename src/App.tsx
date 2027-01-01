@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { formatKoreaDate, formatKoreaTime, todayKorea } from './vedic/korea';
 import { searchPlaces, type Place } from './vedic/places';
 import { chartFor, cityOf, dailyReading, lifePeriods, type Profile } from './vedic/reading';
@@ -1092,6 +1093,16 @@ function CompatScreen({ profile }: { profile: Profile }) {
   );
 }
 
+// ───────── 전체 화면 시트 (본문 밖에 그려서 글씨 색·겹침이 섞이지 않게) ─────────
+function Sheet({ label, children }: { label: string; children: ReactNode }) {
+  return createPortal(
+    <div className="sheet" role="dialog" aria-label={label}>
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
 // ───────── 공유와 궁합 ─────────
 function ShareStarButton({ profile, chart, className, label }: { profile: Profile; chart: Chart; className: string; label: string }) {
   const [draft, setDraft] = useState<ShareDraft | null>(null);
@@ -1116,7 +1127,7 @@ function ShareStarButton({ profile, chart, className, label }: { profile: Profil
 function ShareSheet({ title, draft, image, fileName, onClose }: { title: string; draft: ShareDraft; image?: string; fileName?: string; onClose: () => void }) {
   const [msg, setMsg] = useState('');
   return (
-    <div className="sheet" role="dialog" aria-label={title}>
+    <Sheet label={title}>
       <div className="sheet-head">
         <b>{title}</b>
         <button onClick={onClose}>닫기</button>
@@ -1152,7 +1163,7 @@ function ShareSheet({ title, draft, image, fileName, onClose }: { title: string;
         </div>
         {msg && <p className="toast center">{msg}</p>}
       </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -1215,7 +1226,7 @@ function CompatSheet({ me, other, otherName, onClose }: { me: Profile; other: Mo
   const [draft, setDraft] = useState<ShareDraft | null>(null);
   useEffect(() => haptic('success'), []);
   return (
-    <div className="sheet" role="dialog" aria-label="별 궁합">
+    <Sheet label="별 궁합">
       <div className="sheet-head">
         <b>별 궁합</b>
         <button onClick={onClose}>닫기</button>
@@ -1258,7 +1269,7 @@ function CompatSheet({ me, other, otherName, onClose }: { me: Profile; other: Mo
         <p className="muted center-note">궁합은 재미로 봐 주세요. 관계를 만드는 건 두 사람의 마음이에요.</p>
       </div>
       {draft && <ShareSheet title="궁합 결과 공유" draft={draft} onClose={() => setDraft(null)} />}
-    </div>
+    </Sheet>
   );
 }
 
@@ -1377,13 +1388,13 @@ function ReportSheet({ product, chart, onClose }: { product: ReportProduct; char
     return () => { document.body.style.overflow = ''; };
   }, []);
   return (
-    <div className="sheet" role="dialog" aria-label={product.name}>
+    <Sheet label={product.name}>
       <div className="sheet-head">
         <b>{product.name}</b>
         <button onClick={onClose} aria-label="닫기">닫기</button>
       </div>
       <div className="sheet-body">{product.id === 'dasha' ? <DashaReport chart={chart} now={now} /> : <LoveReportView chart={chart} now={now} />}</div>
-    </div>
+    </Sheet>
   );
 }
 
